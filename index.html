@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>誠信小隊：正義大冒險</title>
+  <style>
+    :root { --ink:#183048; --navy:#0d2841; --sky:#aee6fa; --gold:#ffce45; --coral:#ff765f; --mint:#65d3a8; --paper:#fffdf7; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; color:var(--ink); font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; background:#eef8fb; }
+    button { font:inherit; cursor:pointer; border:0; }
+    .shell { max-width:1160px; margin:auto; min-height:100dvh; padding:20px; }
+    .screen { display:none; min-height:calc(100dvh - 40px); }
+    .screen.active { display:flex; }
+    .home { position:relative; overflow:hidden; align-items:center; justify-content:center; text-align:center; border-radius:32px; background:linear-gradient(#a9e5fa 0 62%,#77d1a0 62%); }
+    .home::before,.home::after { content:""; position:absolute; width:160px; height:38px; border-radius:100px; background:rgba(255,255,255,.8); box-shadow:42px 12px 0 8px rgba(255,255,255,.8),-36px 15px 0 -2px rgba(255,255,255,.8); }
+    .home::before { top:15%; left:8%; } .home::after { top:27%; right:14%; transform:scale(.7); }
+    .home-card { position:relative; z-index:1; width:min(620px,90%); padding:34px; }
+    .badge { display:inline-flex; align-items:center; gap:7px; padding:8px 14px; color:#fff; font-size:.9rem; font-weight:800; border-radius:999px; background:var(--navy); }
+    h1 { margin:18px 0 10px; font-size:clamp(2.5rem,7vw,5rem); line-height:1.05; letter-spacing:-.06em; text-shadow:3px 4px 0 #fff; }
+    .home p { max-width:470px; margin:0 auto 25px; font-size:1.1rem; font-weight:600; line-height:1.75; }
+    .hero-characters { height:156px; margin:5px auto 22px; position:relative; }
+    .character { position:absolute; bottom:0; width:104px; height:122px; border-radius:48px 48px 38px 38px; background:#ffd6b9; border:4px solid var(--ink); box-shadow:inset 0 -35px 0 #70c4e7, 0 7px 0 #18304822; }
+    .character::before { content:""; position:absolute; width:88px; height:30px; left:4px; top:-10px; border-radius:45px 45px 14px 14px; background:#283958; }
+    .character::after { content:"• ᴗ •"; position:absolute; left:10px; top:27px; width:76px; height:34px; display:grid; place-items:center; border-radius:50%; color:var(--ink); background:radial-gradient(circle at 12% 60%,#ff9f9f 0 6px,transparent 7px),radial-gradient(circle at 88% 60%,#ff9f9f 0 6px,transparent 7px); font-size:19px; font-weight:900; }
+    .character.one { left:calc(50% - 105px); transform:scale(.82) rotate(-5deg); } .character.two { left:calc(50% + 7px); background:#e5b18d; box-shadow:inset 0 -35px 0 #65d3a8, 0 7px 0 #18304822; transform:rotate(4deg); }
+    .start { padding:15px 27px; border-radius:14px; background:var(--coral); color:#fff; font-size:1.13rem; font-weight:900; box-shadow:0 5px 0 #ba4636; transition:.2s transform; }
+    .start:hover { transform:translateY(-2px); } .start:active { transform:translateY(4px); box-shadow:none; }
+    .tip { margin-top:22px; color:#426076; font-size:.88rem; }
+    .game { flex-direction:column; gap:12px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:4px 3px; }
+    .brand { font-weight:900; } .brand span { color:#ed5e4c; }
+    .hud { display:flex; gap:9px; flex-wrap:wrap; justify-content:flex-end; }
+    .pill { display:flex; align-items:center; gap:6px; padding:8px 12px; background:white; border-radius:10px; box-shadow:0 2px 10px #0d284118; font-weight:800; font-size:.91rem; }
+    .game-wrap { position:relative; overflow:hidden; width:100%; aspect-ratio:1200 / 630; border:5px solid var(--navy); border-radius:22px; background:#aee6fa; box-shadow:0 12px 0 #b7d9e4; }
+    canvas { width:100%; height:100%; display:block; image-rendering:pixelated; }
+    .dialogue { position:fixed; z-index:3; inset:0; display:none; align-items:center; justify-content:center; padding:20px; background:#0d28417d; }
+    .dialogue.show { display:flex; }
+    .dialogue-card { width:min(580px,100%); padding:26px; border-radius:22px; background:var(--paper); box-shadow:0 12px 0 #0d284133; }
+    .dialogue-card h2 { margin:0 0 7px; font-size:1.48rem; } .dialogue-card p { margin:0 0 17px; line-height:1.65; }
+    .choices { display:grid; gap:10px; } .choice { text-align:left; padding:13px 15px; border:2px solid #cfe0e7; border-radius:12px; color:var(--ink); background:#fff; font-weight:700; transition:.15s; }
+    .choice:hover { border-color:var(--mint); background:#effdf7; transform:translateX(3px); }
+    .feedback { margin-top:15px; padding:13px; border-radius:10px; background:#e9f9f0; font-size:.94rem; line-height:1.5; font-weight:700; }
+    .feedback.bad { background:#fff0eb; } .next { display:none; margin-top:14px; padding:10px 16px; border-radius:9px; background:var(--navy); color:white; font-weight:800; }
+    .controls { display:flex; align-items:center; justify-content:space-between; color:#4b6477; font-size:.87rem; font-weight:700; }
+    .touch { display:none; gap:8px; } .touch button { width:46px; height:38px; border-radius:9px; color:#fff; background:var(--navy); font-size:1.2rem; }
+    .result { align-items:center; justify-content:center; padding:20px; }
+    .result-card { width:min(650px,100%); padding:38px; text-align:center; border-radius:28px; background:var(--paper); box-shadow:0 8px 30px #0d28411a; }
+    .result-icon { font-size:72px; } .result h1 { font-size:2.8rem; text-shadow:none; } .result p { line-height:1.7; }
+    .score { display:flex; justify-content:center; gap:14px; margin:24px 0; } .score div { min-width:130px; padding:13px; border-radius:14px; background:#eef9f5; font-weight:800; } .score strong { display:block; color:#12865c; font-size:1.5rem; }
+    @media (max-width:760px) {
+      .shell { padding:12px; } .screen { min-height:calc(100dvh - 24px); }
+      .topbar { align-items:flex-start; flex-direction:column; gap:9px; }
+      .brand { padding:0 3px; font-size:.94rem; }
+      .hud { width:100%; justify-content:stretch; gap:7px; }
+      .pill { flex:1; justify-content:center; padding:8px 6px; font-size:.82rem; white-space:nowrap; }
+      .game-wrap { border-width:4px; border-radius:16px; box-shadow:0 7px 0 #b7d9e4; }
+      .controls { min-height:42px; } .controls > span { display:none; } .touch { display:flex; width:100%; justify-content:space-between; }
+      .touch button { width:30%; max-width:88px; height:42px; font-size:1.35rem; touch-action:none; }
+      .dialogue { align-items:flex-end; padding:10px; }
+      .dialogue-card { padding:19px; border-radius:18px; max-height:92%; overflow:auto; }
+      .dialogue-card h2 { font-size:1.24rem; } .dialogue-card p { margin-bottom:12px; font-size:.94rem; }
+      .choice { padding:11px 12px; font-size:.9rem; }
+      .feedback { margin-top:11px; padding:10px; font-size:.86rem; }
+      .home { border-radius:22px; } .home-card { padding:28px 17px; } .home h1 { font-size:clamp(2.45rem,14vw,3.8rem); }
+      .home p { font-size:1rem; } .hero-characters { height:135px; transform:scale(.88); margin:-3px auto 14px; }
+      .result-card { padding:28px 18px; } .result h1 { font-size:2.25rem; } .score div { min-width:0; flex:1; }
+    }
+    @media (max-width:390px) { .pill { font-size:.74rem; } .pill:nth-child(3) { font-size:.7rem; } .home p { font-size:.94rem; } }
+    @media (max-height:600px) and (orientation:landscape) { .shell { padding:8px; } .screen { min-height:calc(100dvh - 16px); } .home-card { padding:14px; } .home h1 { margin:8px 0; font-size:2.5rem; } .home p { margin-bottom:8px; font-size:.9rem; } .hero-characters { display:none; } .tip { margin-top:12px; } .topbar { padding:0; } .game { gap:6px; } .game-wrap { height:calc(100dvh - 104px); width:auto; max-width:100%; margin:auto; } .controls { min-height:34px; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section id="home" class="screen home active">
+      <div class="home-card">
+        <div class="badge">✦ 原創廉政教育平台遊戲</div>
+        <h1>誠信小隊<br><span>正義大冒險</span></h1>
+        <p>穿越校園誠信島，蒐集誠信徽章，破解誘惑陷阱。你的每個選擇，都能讓世界更公平。</p>
+        <div class="hero-characters"><div class="character one"></div><div class="character two"></div></div>
+        <button class="start" id="startBtn">開始第一關　→</button>
+        <div class="tip">使用 ← → 移動、空白鍵／↑ 跳躍</div>
+      </div>
+    </section>
+
+    <section id="game" class="screen game">
+      <header class="topbar"><div class="brand">誠信小隊：<span>校園誠信島</span></div><div class="hud"><div class="pill">❤️ <span id="hearts">3</span></div><div class="pill">✦ 徽章 <span id="badges">0</span>/5</div><div class="pill">🛡️ 誠信 <span id="points">100</span></div><button class="pill" id="musicBtn" aria-pressed="true">♫ 音樂：開</button></div></header>
+      <div class="game-wrap"><canvas id="canvas" width="1200" height="630"></canvas><div id="dialogue" class="dialogue"><div class="dialogue-card"><h2 id="dialogueTitle"></h2><p id="dialogueText"></p><div id="choices" class="choices"></div><div id="feedback" class="feedback" hidden></div><button id="nextBtn" class="next">繼續冒險 →</button></div></div></div>
+      <div class="controls"><span>鍵盤：← → 移動　↑／空白鍵 跳躍　　蒐集所有徽章後前往終點</span><div class="touch"><button data-key="left">←</button><button data-key="jump">↑</button><button data-key="right">→</button></div><span>第一關 · 誠信的選擇</span></div>
+    </section>
+
+    <section id="result" class="screen result"><div class="result-card"><div class="result-icon">🏅</div><h1>你守護了誠信！</h1><p id="resultText"></p><div class="score"><div>誠信徽章<strong id="finalBadges">0 / 5</strong></div><div>廉政分數<strong id="finalPoints">0</strong></div></div><button class="start" id="restartBtn">再玩一次</button></div></section>
+  </main>
+  <script>
+  (() => {
+    const c = document.getElementById('canvas'), x = c.getContext('2d');
+    const W=c.width,H=c.height, ground=548;
+    const el = id => document.getElementById(id);
+    const screens={home:el('home'),game:el('game'),result:el('result')};
+    const state={running:false, hearts:3, badges:0, points:100, camera:0, asked:false, won:false};
+    const keys={left:false,right:false,jump:false};
+    // Original melody composed for this game, synthesized locally without external audio.
+    let audioContext, musicTimer, musicStep=0, musicEnabled=true;
+    const melody=[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46,659.25,783.99,1046.5,783.99,698.46,659.25,587.33,0];
+    function playNote(){
+      if(!audioContext || !musicEnabled || document.hidden) return;
+      const frequency=melody[musicStep++ % melody.length]; if(!frequency) return;
+      const now=audioContext.currentTime, oscillator=audioContext.createOscillator(), gain=audioContext.createGain();
+      oscillator.type='triangle'; oscillator.frequency.value=frequency; gain.gain.setValueAtTime(.0001,now); gain.gain.exponentialRampToValueAtTime(.055,now+.015); gain.gain.exponentialRampToValueAtTime(.0001,now+.22);
+      oscillator.connect(gain); gain.connect(audioContext.destination); oscillator.start(now); oscillator.stop(now+.23);
+    }
+    function startMusic(){
+      if(!musicEnabled) return;
+      try { const Audio=window.AudioContext||window.webkitAudioContext; if(!Audio) throw new Error('Audio unavailable'); audioContext ||= new Audio(); audioContext.resume().catch(()=>{}); if(!musicTimer){playNote();musicTimer=setInterval(playNote,250);} } catch(e) { musicEnabled=false; el('musicBtn').textContent='♫ 音樂不可用'; el('musicBtn').setAttribute('aria-pressed','false'); }
+    }
+    el('musicBtn').onclick=()=>{musicEnabled=!musicEnabled;el('musicBtn').textContent=musicEnabled?'♫ 音樂：開':'♫ 音樂：關';el('musicBtn').setAttribute('aria-pressed',String(musicEnabled));if(musicEnabled)startMusic();};
+    let player, platforms, collectibles, goal, npc;
+    function switchScreen(which){ Object.values(screens).forEach(s=>s.classList.remove('active')); screens[which].classList.add('active'); }
+    function reset(){
+      Object.assign(state,{running:true,hearts:3,badges:0,points:100,camera:0,asked:false,won:false});
+      player={x:100,y:420,w:38,h:58,vx:0,vy:0,onGround:false,face:1};
+      platforms=[{x:0,y:ground,w:310,h:82},{x:370,y:472,w:180,h:24},{x:600,y:402,w:156,h:24},{x:820,y:500,w:180,h:24},{x:1050,y:430,w:160,h:24},{x:1280,y:ground,w:500,h:82}];
+      collectibles=[{x:230,y:490},{x:434,y:415},{x:670,y:345},{x:885,y:443},{x:1105,y:373}].map(a=>({...a,taken:false}));
+      goal={x:1650,y:430,w:70,h:118}; npc={x:1205,y:488,w:48,h:60}; updateHud(); el('dialogue').classList.remove('show');
+    }
+    function updateHud(){el('hearts').textContent=state.hearts;el('badges').textContent=state.badges;el('points').textContent=state.points;}
+    function rects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
+    function question(){
+      state.running=false; state.asked=true; el('dialogue').classList.add('show'); el('dialogueTitle').textContent='路上的可疑禮物';
+      el('dialogueText').textContent='廠商說「只是小小心意」，把高價禮盒放在你桌上，希望你下週能優先處理他的申請。你會怎麼做？';
+      const choices=el('choices'); choices.innerHTML=''; el('feedback').hidden=true; el('nextBtn').style.display='none';
+      [['收下，反正不一定會影響決定',false],['婉拒禮物，並依規定向主管報告',true],['先收下，等申請辦完再說',false]].forEach(([label,correct])=>{const b=document.createElement('button');b.className='choice';b.textContent=label;b.onclick=()=>answer(correct);choices.append(b);});
+    }
+    function answer(correct){
+      const f=el('feedback');f.hidden=false; f.className='feedback '+(correct?'':'bad');
+      if(correct){state.points+=30;f.textContent='答對了！拒絕不當餽贈並主動報告，能避免利益衝突，也保障自己與程序的公正。';}
+      else {state.points=Math.max(0,state.points-20);f.textContent='這樣可能產生利益衝突與不當影響。面對與職務有關的高價餽贈，應婉拒並依規定處理。';}
+      [...el('choices').children].forEach(b=>b.disabled=true);el('nextBtn').style.display='inline-block';updateHud();
+    }
+    el('nextBtn').onclick=()=>{el('dialogue').classList.remove('show');state.running=true;};
+    function drawHill(x0,y0,col){x.fillStyle=col;x.beginPath();x.moveTo(x0,ground);x.quadraticCurveTo(x0+160,y0,x0+330,ground);x.fill();}
+    function draw(){
+      x.clearRect(0,0,W,H); const cam=state.camera;
+      x.fillStyle='#aee6fa';x.fillRect(0,0,W,H); x.fillStyle='#fff'; [[160,82],[590,130],[980,65]].forEach(([a,b])=>{let p=a-cam*.22;x.beginPath();x.ellipse(p,b,70,19,0,0,7);x.ellipse(p+45,b+2,47,27,0,0,7);x.fill();});
+      drawHill(-180-cam*.35,370,'#8ed2aa');drawHill(470-cam*.35,330,'#78bf98');
+      // distant buildings
+      for(let i=0;i<7;i++){let bx=i*290-cam*.5;x.fillStyle=i%2?'#d7ecf1':'#c1e0e8';x.fillRect(bx,270+(i%3)*23,138,278);x.fillStyle='#91c4d2';for(let w=0;w<4;w++)x.fillRect(bx+18+w*28,305+(i%3)*23,12,18);}
+      platforms.forEach(p=>{x.fillStyle='#5b9663';x.fillRect(p.x-cam,p.y,p.w,p.h);x.fillStyle='#c98b55';x.fillRect(p.x-cam,p.y+12,p.w,p.h-12);x.fillStyle='#f7d38e';x.fillRect(p.x-cam,p.y,p.w,10);});
+      collectibles.forEach(o=>{if(!o.taken){const px=o.x-cam;x.fillStyle='#ffce45';x.beginPath();for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI*2/10,r=i%2?9:20;x.lineTo(px+20+Math.cos(a)*r,o.y+20+Math.sin(a)*r);}x.fill();x.fillStyle='#fff';x.font='bold 18px sans-serif';x.fillText('✦',px+12,o.y+27);}});
+      // npc / question sign
+      if(!state.asked){let nx=npc.x-cam; x.fillStyle='#e55e50';x.fillRect(nx+5,npc.y+14,38,46);x.fillStyle='#ffd6b9';x.beginPath();x.arc(nx+24,npc.y+12,18,0,7);x.fill();x.fillStyle='#283958';x.fillRect(nx+6,npc.y-5,36,10);x.fillStyle='#fff';x.fillRect(nx-24,npc.y-35,92,22);x.fillStyle='#183048';x.font='bold 13px sans-serif';x.fillText('？可疑禮物',nx-19,npc.y-20);}
+      let gx=goal.x-cam;x.fillStyle='#e85b52';x.fillRect(gx+29,goal.y,8,118);x.fillStyle='#fff';x.beginPath();x.moveTo(gx+37,goal.y);x.lineTo(gx+94,goal.y+18);x.lineTo(gx+37,goal.y+36);x.fill();x.fillStyle='#183048';x.font='bold 16px sans-serif';x.fillText('清廉城',gx-9,goal.y+145);
+      // player
+      let px=player.x-cam, py=player.y;
+      x.fillStyle='#183048'; x.beginPath();x.ellipse(px+19,py+34,18,25,0,0,Math.PI*2);x.fill();
+      x.fillStyle='#58b8df';x.beginPath();x.ellipse(px+19,py+44,15,14,0,0,Math.PI*2);x.fill();
+      x.fillStyle='#ffd6b9';x.beginPath();x.arc(px+19,py+19,16,0,Math.PI*2);x.fill();
+      x.fillStyle='#283958';x.beginPath();x.arc(px+19,py+14,16,Math.PI,Math.PI*2);x.fill();x.beginPath();x.ellipse(px+12,py+15,9,5,-.25,0,Math.PI*2);x.fill();
+      x.fillStyle='#ed8d8e';x.beginPath();x.ellipse(px+9,py+23,3,2,0,0,Math.PI*2);x.ellipse(px+29,py+23,3,2,0,0,Math.PI*2);x.fill();
+      x.fillStyle='#183048';x.beginPath();x.arc(px+14,py+20,1.7,0,Math.PI*2);x.arc(px+24,py+20,1.7,0,Math.PI*2);x.fill();x.strokeStyle='#183048';x.lineWidth=1.4;x.beginPath();x.arc(px+19,py+23,3,0,Math.PI);x.stroke();
+      x.fillStyle='#fff';x.font='bold 13px sans-serif';x.fillText('★',px+13,py+48);x.fillStyle='#283958';x.beginPath();x.ellipse(px+10,py+57,7,4,0,0,Math.PI*2);x.ellipse(px+28,py+57,7,4,0,0,Math.PI*2);x.fill();
+      if(state.badges<5){x.fillStyle='#183048';x.font='bold 17px sans-serif';x.fillText('還需要 '+(5-state.badges)+' 枚誠信徽章才能前往終點',Math.max(18,W/2-180),42);}
+    }
+    function tick(){
+      if(state.running){
+        player.vx=(keys.left?-4.4:keys.right?4.4:player.vx*.75); if(keys.left)player.face=-1;if(keys.right)player.face=1; if(keys.jump&&player.onGround){player.vy=-13;player.onGround=false;keys.jump=false;} player.vy+=.68; player.x+=player.vx; player.y+=player.vy; player.onGround=false;
+        platforms.forEach(p=>{if(player.vy>=0&&player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h<=p.y+24){player.y=p.y-player.h;player.vy=0;player.onGround=true;}});
+        if(player.y>H+50){state.hearts--;state.points=Math.max(0,state.points-10);player.x=100;player.y=420;player.vy=0;updateHud();if(state.hearts<=0){reset();}}
+        collectibles.forEach(o=>{if(!o.taken&&rects(player,{x:o.x,y:o.y,w:40,h:40})){o.taken=true;state.badges++;state.points+=10;updateHud();}});
+        if(!state.asked&&rects(player,npc))question();
+        if(player.x+player.w>goal.x&&state.badges===5){state.running=false;state.won=true;setTimeout(finish,250);}
+        state.camera=Math.max(0,Math.min(580,player.x-220));
+      }
+      draw();requestAnimationFrame(tick);
+    }
+    function finish(){el('finalBadges').textContent=state.badges+' / 5';el('finalPoints').textContent=state.points;el('resultText').textContent=state.points>=160?'你不只蒐集了所有徽章，更在關鍵時刻做出透明、公正的選擇。':'你成功抵達清廉城！記住：遇到不當餽贈時，拒絕、報告與依規定處理是最可靠的做法。';switchScreen('result');}
+    document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft')keys.left=true;if(e.key==='ArrowRight')keys.right=true;if(e.key==='ArrowUp'||e.key===' ')keys.jump=true;});document.addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.left=false;if(e.key==='ArrowRight')keys.right=false;});
+    document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{if(k!=='jump')keys[k]=false;}));});
+    window.addEventListener('blur',()=>{keys.left=keys.right=keys.jump=false;});
+    el('startBtn').onclick=()=>{reset();switchScreen('game');startMusic();};el('restartBtn').onclick=()=>{reset();switchScreen('game');startMusic();};reset();state.running=false;tick();
+  })();
+  </script>
+</body>
+</html>
